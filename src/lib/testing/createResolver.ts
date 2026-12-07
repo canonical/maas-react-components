@@ -91,7 +91,8 @@ export const notFound = (): Response =>
  * leave non-matching requests for the next handler.
  *
  * URL patterns support path parameters (e.g. `zones/:id`) and literal action
- * separators (e.g. `zones:statistics`). No API base path is added.
+ * separators (e.g. `zones:statistics`). Only pathname action separators are
+ * escaped; full URLs retain their scheme and authority. No API base path is added.
  *
  * @typeParam TData  - The success payload type.
  * @typeParam TError - The error payload type, with an HTTP error status code.
@@ -114,9 +115,15 @@ export const createResolver = <TData, TError extends { code?: number }>({
   status,
   respond,
 }: ResolverOptions<TData, TError>): Resolver<TData, TError> => {
-  // A `:` that does not start a path segment is a literal action separator
-  // (e.g. `zones:statistics`), not a path parameter, so escape it for MSW.
-  const url = path.replace(/([^/]):/g, "$1\\:");
+  // The first capture optionally matches the scheme and authority (e.g.
+  // https://maas-ui-demo.internal:5443), excluding the pathname's leading slash.
+  // The second captures the pathname up to any query or fragment, so only action
+  // separators are escaped while path parameters remain unchanged.
+  const url = path.replace(
+    /^((?:[a-z][a-z\d+.-]*:)?\/\/[^/?#]*)?([^?#]*)/i,
+    (_match, authority: string | undefined, pathname: string) =>
+      `${authority ?? ""}${pathname.replace(/([^/]):/g, "$1\\:")}`,
+  );
 
   const intercept = (reply: Reply, { when }: VariantOptions = {}) =>
     http[method](url, async (info) => {
