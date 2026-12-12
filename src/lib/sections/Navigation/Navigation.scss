@@ -380,8 +380,15 @@ $maas-side-nav-width-collapsed: 3rem;
         line-height: map.get($line-heights, x-small);
         margin-bottom: 0;
         padding-top: 0;
-        margin-left: 1.375rem;
+
+        // clears the logo tag (left: 1rem, width: 1.25rem) with a 0.5rem gap, matching
+        // the gap produced on wider screens by the 1.375rem margin below
+        margin-left: 2rem;
         text-wrap: nowrap;
+
+        @media only screen and (min-width: ($breakpoint-small + 1)) {
+          margin-left: 1.375rem;
+        }
       }
 
       .p-panel__logo-name--small {
